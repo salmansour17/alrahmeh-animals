@@ -1,11 +1,13 @@
-# Our own, hand-written scanners (security/): SAST on the source and SCA on
-# the dependencies. security.yml runs the established tools; this file runs
-# ours. cd.yml calls it and deploys only if every job here passes.
+# Our own, hand-written scanners (security/): SAST on the source, SCA on
+# the dependencies and DAST on the running system. security.yml runs the
+# established tools; this file runs ours. cd.yml calls it and deploys only if
+# every job here passes.
 #
 #   scanner-tests  lint and test the scanners first: a scanner whose own tests
 #                  fail cannot be trusted to say the code is clean
 #   sast           security/sast.py on the services and the website source
 #   sca            security/sca.py, once per service and once for the website
+#   dast           security/dast.py against the real images, started with compose
 
 name: Scanners
 
@@ -115,6 +117,42 @@ jobs:
         if: matrix.kind == 'npm'
         run: python security/sca.py npm --project "$TARGET"
 
-  # DAST slots in here on Friday (2026-11-27): a `dast` job that starts the
-  # stack with docker compose and runs security/dast.py against it. It will
-  # need [scanner-tests] like the jobs above.
+  # DAST: the real images, built from the services' own Dockerfiles, started
+  # with docker compose (the same SQL Server image as local runs), then
+  # security/dast.py sends real requests to them. The security/dast.compose.yml
+  # override only shrinks the public form limit so the scan runs fast.
+  # Everything is thrown away at the end, whatever happened.
+  dast:
+    name: dast (security/dast.py)
+    needs: [scanner-tests]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      COMPOSE: docker compose -f docker-compose.yml -f security/dast.compose.yml
+      GIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13.18"
+      # Random, masked, for this job only (the script says what each is for).
+      - name: Make up passwords for the throwaway stack
+        run: bash .github/scripts/dast-env.sh
+      - name: Build and start the services and the website
+        run: $COMPOSE up --build --detach --wait --wait-timeout 300
+      # Complete public forms are allowed here (and only here): the data is
+      # deleted with the stack. --check-recovery waits out the form limit.
+      - name: Scan
+        run: >-
+          python security/dast.py --origin http://localhost:8080 --website http://localhost:8080
+          --service animals=http://127.0.0.1:8001 --service donations=http://127.0.0.1:8002
+          --service enquiries=http://127.0.0.1:8003
+          --wait-ready 120 --allow-state-changing --check-recovery
+      - name: Service logs
+        if: failure()
+        run: $COMPOSE logs --no-color --timestamps animals donations enquiries
+      - name: Tear down
+        if: always()
+        run: $COMPOSE down --volumes --remove-orphans
