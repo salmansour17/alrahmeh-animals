@@ -187,6 +187,7 @@ def test_blank_donor_name_is_anonymous(service):
         ({"amount_jod": "5", "purpose": "vet_bills"}, "purpose must be one of"),
         ({"amount_jod": "5", "purpose": "general", "donor_name": "x" * 121}, "at most 120"),
         ({"amount_jod": "5", "purpose": "general", "donor_name": 42}, "donor_name must be a string"),
+        ({"amount_jod": "5", "purpose": "general", "donor_name": "a\x00b"}, "must not contain a null character"),
         ({"amount_jod": "5", "purpose": "general", "earmarked_animal_id": True}, "positive integer"),
         ({"amount_jod": "5", "purpose": "general", "earmarked_animal_id": "7"}, "positive integer"),
         ({"amount_jod": "5", "purpose": "general", "earmarked_animal_id": 0}, "positive integer"),

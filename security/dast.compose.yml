@@ -1,0 +1,20 @@
+# Override for the DAST run (security/dast.py), layered on docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f security/dast.compose.yml up --build --detach --wait
+#
+# The same images, built from the same Dockerfiles; only settings that make
+# the scan fast change. The public form limit is small and its window short,
+# so the rate-limit check sees its 429 within a few requests and the odd-input
+# check never waits long for a window to pass. The staff password limit keeps
+# its real values (5 in 15 minutes), so the scan proves it stays inside them.
+# No password or key is set here: they come from the shell, as for compose.
+
+services:
+  animals:
+    environment: &dast-limits
+      RATE_LIMIT_PUBLIC_FORM_MAX: "3"
+      RATE_LIMIT_PUBLIC_FORM_WINDOW_S: "5"
+  donations:
+    environment: *dast-limits
+  enquiries:
+    environment: *dast-limits

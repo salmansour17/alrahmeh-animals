@@ -350,12 +350,18 @@ def _fields(payload: Any, required: set[str], optional: set[str]) -> Mapping[str
     return payload
 
 
+# The database driver (pymssql) writes parameters into the SQL text itself,
+# and a null character ends that text early: SQL Server then sees an unclosed
+# quotation mark and the request fails with a 500. No name or message needs
+# one, so it is refused like any other bad input (found by security/dast.py).
 def _optional_text(fields: Mapping[str, Any], name: str, max_length: int) -> str | None:
     value = fields.get(name)
     if value is None:
         return None
     if not isinstance(value, str):
         raise ValidationError(f"{name} must be a string")
+    if "\x00" in value:
+        raise ValidationError(f"{name} must not contain a null character")
     value = value.strip()
     if len(value) > max_length:
         raise ValidationError(f"{name} must be at most {max_length} characters")
