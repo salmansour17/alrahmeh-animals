@@ -358,6 +358,13 @@ K = RequestKind
 APPLICANT = {"name": "Rana Haddad", "email": "rana@example.org", "message": "We have a garden."}
 
 
+@pytest.mark.parametrize("field", ["name", "message"])
+def test_a_null_character_in_a_request_is_refused(field):
+    # pymssql would cut the SQL text at the null character: a 500, not a 400.
+    with pytest.raises(ValidationError, match=f"{field} must not contain a null character"):
+        NewPlacementRequest.from_payload({"kind": "adoption", **APPLICANT, field: "a\x00b"})
+
+
 @pytest.fixture
 def placement_repository(database) -> SqlPlacementRepository:
     return SqlPlacementRepository(database)

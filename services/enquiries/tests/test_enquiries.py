@@ -87,6 +87,7 @@ def test_unknown_message(enquiries):
         ({**MESSAGE, "phone": "079"}, "unknown field(s): phone"),
         ({**MESSAGE, "topic": "complaint"}, "topic must be one of"),
         ({**MESSAGE, "name": " "}, "name must be a non-empty string"),
+        ({**MESSAGE, "name": "a\x00b"}, "name must not contain a null character"),
         ({**MESSAGE, "subject": "x" * 151}, "at most 150"),
         ({**MESSAGE, "message": "x" * 4001}, "at most 4000"),
         ({**MESSAGE, "email": "secret.sender.example.org"}, "must look like"),
