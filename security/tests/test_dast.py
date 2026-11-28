@@ -695,6 +695,45 @@ def test_wait_ready_polls_until_health_answers() -> None:
     assert [s.status for s in client.sent] == [503, 200]
 
 
+class OneGet(dast.Check):
+    """A check that only asks for /health: one request per service."""
+
+    id = "test-one-get"
+    summary = "test"
+
+    def run(self, ctx: dast.Context, target: dast.Target) -> None:
+        ctx.get(target, dast.HEALTH)
+
+
+ASLEEP = dast.TransportError("GET /health: TimeoutError: The read operation timed out")
+TWO = [dast.ServiceSpec("a", "http://a", None), dast.ServiceSpec("b", "http://b", None)]
+
+
+def _scan_two(answers: list, ready_s: float) -> list[dast.Finding]:
+    clock = iter(range(1000))
+    client = dast.Client(Scripted(answers), sleep=lambda s: None)
+    options = dast.Options(ORIGIN, ready_s=ready_s)
+    credentials = dast.StaffCredentials(client, None)
+    return dast.scan(TWO, None, options, client, credentials, (OneGet(),), clock=lambda: next(clock))
+
+
+def test_each_service_is_woken_just_before_its_checks() -> None:
+    # a: ready, checked. b fell asleep meanwhile: two timeouts, then awake.
+    assert _scan_two([OK, OK, ASLEEP, ASLEEP, OK, OK], ready_s=30) == []
+
+
+def test_without_waiting_a_service_that_fell_asleep_is_reported() -> None:
+    # What the first Azure run showed: b timed out on its first check.
+    findings = _scan_two([OK, ASLEEP, OK], ready_s=0)
+    assert [(f.target, f.check) for f in findings] == [("b", dast.UNREACHABLE)]
+
+
+def test_a_service_that_never_wakes_is_skipped_and_the_scan_goes_on() -> None:
+    findings = _scan_two([OK, OK, ASLEEP], ready_s=3)
+    assert [f.target for f in findings] == ["b"]
+    assert "not ready after 3 s" in findings[0].message and "its checks were skipped" in findings[0].message
+
+
 def test_wait_ready_gives_up_with_a_tool_error() -> None:
     clock = iter(range(100))
     client = dast.Client(Scripted([dast.TransportError("refused")]), sleep=lambda s: None)

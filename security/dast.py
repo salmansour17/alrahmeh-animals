@@ -29,8 +29,10 @@ Safe for the live site by default
   - The only limit it trips on purpose is the public form limit, for the
     address it runs from, until its window passes (60 s by default on the
     services). --skip-rate-limits leaves that check out.
-  - --wait-ready polls /health first, so a cold start is not reported as a
-    finding. A staff password, if wanted, comes only from the environment
+  - --wait-ready polls /health first, and again just before each service's
+    checks: an idle service scales to zero while the others are being scanned
+    (found on Azure, 2026-11-28), and a cold start is not a finding. A
+    staff password, if wanted, comes only from the environment
     variable DAST_STAFF_PASSWORD and is never printed.
 
 The expected header values are written here on purpose and not imported from
@@ -512,6 +514,9 @@ class Options:
     allow_state_changing: bool = False
     skip_rate_limits: bool = False
     check_recovery: bool = False
+    # --wait-ready: how long to wait for each service to wake before its
+    # checks; 0 does not wait.
+    ready_s: float = 0.0
 
 
 @dataclass
@@ -982,13 +987,27 @@ def scan(
     client: Client,
     credentials: StaffCredentials,
     checks: Sequence[Check] = SERVICE_CHECKS,
+    clock: Callable[[], float] = time.monotonic,
 ) -> list[Finding]:
     """One pass over the targets, every enabled check on each. A service that
-    stops answering mid-check is a finding, never a silent pass."""
+    stops answering mid-check is a finding, never a silent pass.
+
+    Each service is woken just before its own checks, not only at the start:
+    on Azure a service with no traffic scales to zero after five minutes,
+    which is less than the time the scan spends on the services before it.
+    One that does not wake in time is a finding, and the scan goes on to the
+    next."""
     ctx = Context(client, credentials, options)
     findings: list[Finding] = []
     for service in services:
         target = Target(service.name, service.base, service.api)
+        if options.ready_s > 0:
+            try:
+                wait_ready(client, [service], options.ready_s, clock)
+            except ToolError as error:
+                target.report(UNREACHABLE, f"{error}; its checks were skipped")
+                findings += target.findings
+                continue
         for check in checks:
             if not check.enabled(options):
                 continue
@@ -1090,7 +1109,13 @@ def main(
             sleep=sleep,
         )
         credentials = StaffCredentials(client, environ.get(STAFF_PASSWORD_ENV))
-        options = Options(args.origin or "", args.allow_state_changing, args.skip_rate_limits, args.check_recovery)
+        options = Options(
+            args.origin or "",
+            args.allow_state_changing,
+            args.skip_rate_limits,
+            args.check_recovery,
+            ready_s=args.wait_ready,
+        )
         wait_ready(client, services, args.wait_ready)
         findings = scan(services, args.website, options, client, credentials)
     except ToolError as error:
