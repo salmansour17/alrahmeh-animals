@@ -189,7 +189,7 @@ bank-transfer donations are recorded by staff through the existing endpoint.
 ## 6. Three services along the Assignment 1 seams; donations is the only service that calls another
 
 Date: 2026-11-17
-Status: Decided
+Status: Decided; the staff token part superseded by [10]
 
 Context: Assignment 2 asks for one service per feature domain, each in its own
 container with its own database, reaching the others only over HTTP. This
@@ -537,6 +537,15 @@ in CI; it is checked in a browser by hand. Third, the coverage gate does not
 measure `db.py`, `hardening.py`, `security.py` or the composition roots, even
 though they have tests.
 
+Update 2026-11-28, read from GitHub with `gh api`: `main` is now protected by
+the active ruleset `protect-main` (no bypass): changes only through a pull
+request (no approval required), no force push or deletion, and nine checks
+must pass before merging (`test (animals)`, `test (donations)`,
+`test (enquiries)`, `system.yaml and OpenAPI`, `terraform fmt and validate`,
+`gitleaks (full history)`, `conftest (our own policies)`, `test the
+scanners`, `sast (security/sast.py)`); the SCA, DAST and Trivy jobs are not
+among them, so for those only the deploy is guarded, by `cd.yml`.
+
 Deliberately not tested, with the reason:
 
 - Stripe's live API. Tests use a fake gateway and locally signed webhooks;
@@ -565,3 +574,64 @@ image's `COPY` line; one fails if the copies of a shared module differ between
 services; one fails if `app.py` defines anything after its `__main__` block;
 and the timing tests check how long a call took, not which of two racing
 timeouts named the error.
+
+## 10. Not built: individual staff accounts; one shared staff password stays
+
+Date: 2026-11-28
+Status: Decided
+
+Context: ADR-6 planned per-staff accounts: a `staff` table in the animals
+service, hashed passwords, and a signed token that donations and enquiries
+would check on their own. It was cut for time; the split, the migrations, the
+pipeline and the security checks came first. What exists instead, the same
+in all three services (`security.py`, one file copied three times and kept
+identical by a test): one staff password, `ADMIN_PASSWORD`, stored as a
+GitHub secret and handed to each Container App as a Container Apps secret by
+Terraform. The staff portal sends it as the password of an HTTP Basic
+header and keeps it only in page memory, never in a cookie or local storage;
+the services send no `WWW-Authenticate`, so a browser never offers to
+remember it. Each service compares it in constant time
+(`hmac.compare_digest`), refuses every staff request with 503 if it is not
+set (fail closed), and limits wrong passwords to 5 per 15 minutes per
+address, checked before the password itself; a request with no password at
+all is not counted. A wrong password is logged as a `staff_auth_failed`
+security event with a status, a reason, a request id and a route, never a
+name, because there is no name to log. Every staff answer, refusals
+included, carries `Cache-Control: no-store`.
+
+Decision: Keep the one shared password for this submission and build no
+accounts. Record here what that costs and when it stops being acceptable.
+
+Alternatives considered (other things the same time could have bought, not
+built either): **A CDN or web application firewall in front of the
+services** (Azure Front Door) would filter abusive traffic before it
+reached a container, but it has a fixed monthly cost, which the
+assignment's resource list rules out, and it would not say which person
+did what. **Redis for shared rate limits** would make the limits survive a
+restart and hold across replicas, but it is another always-on billed
+resource, and with one replica per service (ADR-8) the in-memory limits
+already see every request.
+
+Consequences: Nobody is accountable by name. The ledger records that a
+donation was reversed and why (`reversal_reason`, migration 003), but not
+who reversed it; the same goes for an offline donation, an animal's status
+change and a decision on an adoption request. Changing the password means
+changing the GitHub secret, redeploying all three services and telling
+everyone the new one; there is no way to lock out one person who leaves
+while the others keep working. One leaked password is full staff access to
+all three services until it is changed, and the rate limit only slows
+guessing from one address. The plan in ADR-6 had a weakness of its own
+(a removed account would keep working until its token expired), so not
+building it removes no protection that existed.
+
+When accounts become worth building, any one of these is enough: more than
+a handful of staff, or volunteers who come and go; real donor money in the
+ledger, once the PayTabs or HyperPay adapter replaces Stripe test mode
+(ADR-5), so reversals and offline gifts need a name; an auditor or donor
+asking who changed a record; or someone with the password leaving on bad
+terms. Building them would take: an identity provider (Microsoft Entra ID)
+or accounts in the app with hashed passwords; at least two roles (staff and
+admin, the admin managing accounts); a token the services can check without
+calling each other, as ADR-6 planned; an `actor` column on the ledger and on
+placement decisions, added by a new migration that leaves the old rows with
+no actor; a staff audit log; and a second factor at sign-in.
