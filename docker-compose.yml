@@ -83,7 +83,7 @@ services:
     healthcheck: &service-health
       # GET /health answers 200 only when the service can read and write its
       # own database. urlopen raises on a 503, which marks the container
-      # unhealthy. Python, because the slim image has no curl.
+      # unhealthy. Python, because the image has no curl.
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
       interval: 10s
       timeout: 5s
