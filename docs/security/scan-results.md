@@ -86,3 +86,40 @@ broken copy: root user, no USER, `latest`, a missing digest; `min_replicas`
 1, `max_replicas` 3, insecure ingress, a missing readiness probe, a database
 URL as a plain environment value, a firewall rule open to the internet, TLS
 1.0; and the guards that fail if the input is not what the rules expect.
+
+## 2026-11-28: the base image moves to Alpine
+
+### Trivy image scan (`security.yml`)
+
+From the morning of 2026-11-28, every run of the Trivy image gate failed, and
+with it every deploy (the CD run on `main` at 17:22 UTC). No code had
+changed: Trivy's database had learned of new flaws in Debian packages that
+come with the base image, and Debian had already published the fixes. The
+newest build of the pinned tag (`python:3.13.18-slim-bookworm`) was the one
+we already used, and Dependabot's proposed Python 3.15 images were the same
+Debian release and failed the same way.
+
+Measured locally with the CI's Trivy version (0.76.2), HIGH and CRITICAL
+only:
+
+| Image | Base | Size | Fixable (the gate) | All, fixable or not |
+|---|---|---|---|---|
+| animals | `python:3.13.18-slim-bookworm` | 337 MB | **5**: libpam CVE-2025-6020 (4 packages), libzstd1 CVE-2026-124851 | 46 |
+| donations | same | 341 MB | 5, the same | 46 |
+| enquiries | same | 307 MB | 5, the same | 46 |
+| animals | `python:3.13.18-alpine` | 185 MB | 0 | 0 |
+| donations | same | 190 MB | 0 | 0 |
+| enquiries | same | 157 MB | 0 | 0 |
+
+The fix was to move the three images to Alpine, the same Python release: two
+lines in each Dockerfile (`FROM`, and `adduser` in place of Debian's
+`useradd`). Alpine carries far fewer system packages, so there is far less to
+patch. Every requirement, `pymssql` and Pillow included, has a ready-built
+wheel for Alpine's C library (musl), so nothing is compiled in the image.
+
+Checked before it went in: Conftest passes all 18 policy tests; each image
+runs as uid 10001 with no pip; an encrypted connection from the Alpine image
+to SQL Server 2022 reports `encrypt_option TRUE`, as Azure SQL requires; the
+compose stack starts and every `/health` answers `{"status": "ok", "db":
+"ok"}`; and the DAST scan in CI mode (442 requests) found nothing new.
+

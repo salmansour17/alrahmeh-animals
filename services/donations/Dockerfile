@@ -1,11 +1,14 @@
 # The donations service. Build from this folder:  docker build -t donations services/donations
 
-# A specific Python release on Debian bookworm, never `latest`. The tag says
+# A specific Python release on Alpine Linux, never `latest`. The tag says
 # which release; the digest after @ fixes the exact bytes, so even a re-pushed
 # tag cannot change what we build on. It is the digest of the multi-platform
 # index, so the same line builds on amd64 (Azure) and arm64 (some laptops).
-# "slim" leaves out compilers and docs. Dependabot proposes updates to both.
-FROM python:3.13.18-slim-bookworm@sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3
+# Alpine, not Debian slim: far fewer system packages, so far fewer to patch
+# (on 2026-11-28 Debian's left five fixable HIGH flaws that blocked every
+# deploy). Every requirement ships a ready-built wheel for Alpine's C library
+# (musl), so nothing is compiled here. Dependabot proposes updates to both.
+FROM python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 
 # No .pyc files in the image, log lines reach `docker logs` straight away, and
 # pip keeps no download cache in the layer.
@@ -43,7 +46,8 @@ ENV GIT_SHA=${GIT_SHA}
 
 # Run as an ordinary user, not root, so a flaw in the app cannot rewrite the
 # image's files. The code stays owned by root and is only readable to it.
-RUN useradd --create-home --uid 10001 app
+# -D: the user has no password, so nobody can log in as it.
+RUN adduser -D -u 10001 app
 USER app
 
 EXPOSE 8000
