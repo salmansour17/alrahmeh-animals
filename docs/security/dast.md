@@ -63,8 +63,11 @@ caught rather than copied.
 - **The public form limit** (5 per 60 s per address on Azure, the services'
   default) is the only limit tripped on purpose, for the address the scan runs
   from, until its window passes. `--skip-rate-limits` leaves that check out.
-- **Cold starts.** `--wait-ready SECONDS` polls each `/health` first, so a
-  service waking from zero is not reported as a finding.
+- **Cold starts.** `--wait-ready SECONDS` polls each `/health` first, and
+  again just before each service's own checks, so a service waking from zero
+  is not reported as a finding. Waiting only at the start was not enough: on
+  the first Azure run, enquiries scaled to zero while the scanner spent ten
+  minutes on the other two services (see the Azure results).
 - **The staff password**, if wanted, comes only from the environment variable
   `DAST_STAFF_PASSWORD`. There is no option for it, and it is never printed.
 
