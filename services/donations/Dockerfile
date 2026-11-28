@@ -8,7 +8,7 @@
 # (on 2026-11-28 Debian's left five fixable HIGH flaws that blocked every
 # deploy). Every requirement ships a ready-built wheel for Alpine's C library
 # (musl), so nothing is compiled here. Dependabot proposes updates to both.
-FROM python:3.13.18-alpine@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+FROM python:3.15.2-alpine@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 
 # No .pyc files in the image, log lines reach `docker logs` straight away, and
 # pip keeps no download cache in the layer.
