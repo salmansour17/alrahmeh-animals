@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="t d">
+  <title id="t">Figure 4. Deployment: GitHub, Actions, registry and the Azure resources</title>
+  <desc id="d">A merge to main runs cd.yml, which waits for the five check workflows, pushes three images tagged with the commit SHA to GHCR, signs in to Azure through OIDC as the managed identity, applies Terraform to the Container Apps and SQL server in rg-snsour-ieu2024, creates missing databases, uploads the website to the storage account and polls each /health.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #2b2118; }
+    .b { font-size: 10.5px; font-weight: 600; }
+    .s { font-size: 9px; fill: #5c4a3a; }
+    .box { fill: #fff; stroke: #8a6d55; stroke-width: 1.2; }
+    .zone { fill: #eef4f8; stroke: #3f6e8c; stroke-width: 1; }
+    .gh { fill: #f6efe8; stroke: #c9b29c; stroke-width: 1; }
+    .ln { stroke: #5c4a3a; stroke-width: 1.2; fill: none; }
+  </style>
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c4a3a"/></marker></defs>
+
+  <rect x="8" y="8" width="268" height="234" rx="10" class="gh"/>
+  <text x="20" y="26" class="b">GitHub</text>
+  <rect x="20" y="36" width="244" height="34" rx="6" class="box"/>
+  <text x="142" y="51" class="b" text-anchor="middle">salmansour17/alrahmeh-animals</text>
+  <text x="142" y="63" class="s" text-anchor="middle">pull request into protected main (ruleset protect-main)</text>
+  <rect x="20" y="84" width="244" height="76" rx="6" class="box"/>
+  <text x="142" y="100" class="b" text-anchor="middle">Actions: cd.yml on push to main</text>
+  <text x="142" y="114" class="s" text-anchor="middle">needs ci, contracts, terraform-check,</text>
+  <text x="142" y="126" class="s" text-anchor="middle">security, scanners on the same commit</text>
+  <text x="142" y="140" class="s" text-anchor="middle">then images, then deploy (one at a time)</text>
+  <text x="142" y="152" class="s" text-anchor="middle">signs in by OIDC: no Azure password</text>
+  <rect x="20" y="174" width="244" height="54" rx="6" class="box"/>
+  <text x="142" y="190" class="b" text-anchor="middle">GHCR (registry)</text>
+  <text x="142" y="204" class="s" text-anchor="middle">ghcr.io/salmansour17/alrahmeh-{animals,</text>
+  <text x="142" y="216" class="s" text-anchor="middle">donations,enquiries}:&lt;commit SHA&gt;</text>
+  <path d="M142,70 L142,83" class="ln" marker-end="url(#a)"/>
+  <path d="M142,160 L142,173" class="ln" marker-end="url(#a)"/>
+
+  <rect x="296" y="8" width="456" height="234" rx="10" class="zone"/>
+  <text x="308" y="26" class="b">Azure: resource group rg-snsour-ieu2024 (Azure for Students)</text>
+  <rect x="308" y="36" width="210" height="96" rx="6" class="box"/>
+  <text x="413" y="52" class="b" text-anchor="middle">Container Apps environment</text>
+  <text x="413" y="64" class="s" text-anchor="middle">snsour-ieu2024-env (Consumption)</text>
+  <text x="413" y="75" class="s" text-anchor="middle">germanywestcentral</text>
+  <text x="413" y="87" class="s" text-anchor="middle">snsour-ieu2024-animals</text>
+  <text x="413" y="98" class="s" text-anchor="middle">snsour-ieu2024-donations</text>
+  <text x="413" y="109" class="s" text-anchor="middle">snsour-ieu2024-enquiries</text>
+  <text x="413" y="120" class="s" text-anchor="middle">HTTPS ingress, min 0 / max 1, probes on /health</text>
+  <rect x="530" y="36" width="210" height="96" rx="6" class="box"/>
+  <text x="635" y="52" class="b" text-anchor="middle">SQL server snsour-ieu2024-sql</text>
+  <text x="635" y="65" class="s" text-anchor="middle">spaincentral, TLS 1.2, Azure services only</text>
+  <text x="635" y="80" class="s" text-anchor="middle">snsour-ieu2024-animals-db</text>
+  <text x="635" y="92" class="s" text-anchor="middle">snsour-ieu2024-donations-db</text>
+  <text x="635" y="104" class="s" text-anchor="middle">snsour-ieu2024-enquiries-db</text>
+  <text x="635" y="120" class="s" text-anchor="middle">serverless 0.5 to 1 vCore, pause after 15 min</text>
+  <rect x="308" y="146" width="210" height="84" rx="6" class="box"/>
+  <text x="413" y="162" class="b" text-anchor="middle">Storage account snsourieu2024ui</text>
+  <text x="413" y="176" class="s" text-anchor="middle">$web: the static website (public URL)</text>
+  <text x="413" y="188" class="s" text-anchor="middle">index.html also the 404 page (React Router)</text>
+  <text x="413" y="200" class="s" text-anchor="middle">tfstate: Terraform state (private)</text>
+  <rect x="530" y="146" width="210" height="84" rx="6" class="box"/>
+  <text x="635" y="162" class="b" text-anchor="middle">Managed identity</text>
+  <text x="635" y="176" class="s" text-anchor="middle">snsour-ieu2024-github</text>
+  <text x="635" y="188" class="s" text-anchor="middle">trusted for main only (OIDC)</text>
+  <text x="635" y="200" class="s" text-anchor="middle">Contributor on this group only</text>
+  <text x="635" y="214" class="s" text-anchor="middle">created once by infra/bootstrap/</text>
+
+  <path d="M264,108 L307,84" class="ln" marker-end="url(#a)"/>
+  <text x="285" y="80" class="s" text-anchor="middle">apply</text>
+  <path d="M264,122 L307,180" class="ln" marker-end="url(#a)"/>
+  <text x="296" y="168" class="s" text-anchor="middle">upload</text>
+  <path d="M264,200 L307,110" class="ln" marker-end="url(#a)"/>
+  <path d="M518,84 L529,84" class="ln" marker-end="url(#a)"/>
+</svg>
