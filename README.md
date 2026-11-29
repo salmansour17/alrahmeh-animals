@@ -471,7 +471,9 @@ The donations tests check the call to the animals service over real HTTP,
 against a stand-in served on a random local port (`tests/animals_stub.py`).
 
 The website's tests (Vitest) cover the code that waits for a sleeping service
-(`ui/src/net/`), with a scripted stand-in for the network and a fake clock:
+(`ui/src/net/`), with a scripted stand-in for the network and a fake clock, and
+the staff Messages tab's rules and the gift shop's order prefill
+(`ui/src/staff/`, `ui/src/shop/`):
 
 ```powershell
 cd ui; npm ci; npm test
@@ -488,7 +490,7 @@ report drafts); no code differed from the commit.
 | donations | 413 of 413 | 100% of the domain package (604 statements) | the same, in `services/donations` |
 | enquiries | 157 of 157 | 100% of the domain package (142 statements) | the same, in `services/enquiries` |
 | scanners (`security/`) | 312 of 312: DAST 81, SAST 158, SCA 73 | 99% (`dast.py` 99%, `sast.py` and `sca.py` 100%) | `pip install -r requirements-test.txt`, then `python -m pytest --cov` in `security` |
-| website | 33 of 33 | not measured | `npm ci`, then `npm test` in `ui` |
+| website | 42 of 42 (33 on `5c235bb`, 9 added with the UI changes, measured on `abd9aa4`) | not measured | `npm ci`, then `npm test` in `ui` |
 
 The scans the same afternoon: `security/sast.py` found 0 issues in the
 services and the website; `security/sca.py`, which asks the OSV vulnerability
@@ -525,6 +527,13 @@ Windows, Docker Desktop):
    animals 339, donations 413, enquiries 157 passed, each 100%; the website
    33 passed. The same numbers as the table above.
 6. `docker compose down -v`, and the clone removed.
+
+Rechecked after the website changed, from a fresh clone of the branch
+`feat/ui-polish` at `abd9aa4` (not yet merged into `main` at the time), on
+2026-11-29: `docker compose up --build` healthy in 33 s, every `/health` 200
+with `db: ok`, the website 200 with the new staff filter in its build, and 42
+website tests passed. No service code changed, so the service numbers above
+stand.
 
 Two README gaps found this way and fixed here: the Tests section did not say
 to install the requirements or where its SQL Server on port 1434 comes from,
