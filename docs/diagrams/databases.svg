@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 250" role="img" aria-labelledby="t d">
+  <title id="t">Figure 2. One database per service, as the migrations define it</title>
+  <desc id="d">The animals database holds animals with its medical records, status changes, placement requests, profile and photo, plus offline adoptions. The donations database holds donations and stripe_payments; migration 003 added kind, reverses_donation_id and reversal_reason. The enquiries database holds enquiries. donations.earmarked_animal_id is a plain id with no foreign key, checked over HTTP. Each database also has health_probe and schema_migrations.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #2b2118; }
+    .b { font-size: 10.5px; font-weight: 700; }
+    .t { font-size: 9.5px; font-weight: 700; }
+    .s { font-size: 8.6px; fill: #5c4a3a; }
+    .n { font-size: 8.6px; fill: #c0571c; font-weight: 700; }
+    .zone { fill: #eef4f8; stroke: #3f6e8c; stroke-width: 1; }
+    .tb { fill: #fff; stroke: #8a6d55; stroke-width: 1; }
+    .ln { stroke: #5c4a3a; stroke-width: 1; fill: none; }
+    .dash { stroke: #c0571c; stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+  </style>
+  <defs><marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0571c"/></marker></defs>
+
+  <rect x="6" y="6" width="300" height="226" rx="10" class="zone"/>
+  <text x="16" y="22" class="b">animals-db (001, 002, 003)</text>
+  <rect x="16" y="34" width="134" height="64" rx="5" class="tb"/>
+  <text x="24" y="48" class="t">animals</text>
+  <text x="24" y="61" class="s">id BIGINT PK</text>
+  <text x="24" y="72" class="s">name, species, breed</text>
+  <text x="24" y="83" class="s">status: available | fostering |</text>
+  <text x="24" y="93" class="s">pending | adopted</text>
+  <rect x="162" y="34" width="134" height="62" rx="5" class="tb"/>
+  <text x="170" y="48" class="t">placement_requests</text>
+  <text x="170" y="61" class="s">animal_id FK, kind, outcome</text>
+  <text x="170" y="72" class="s">applicant_name,</text>
+  <text x="170" y="83" class="s">applicant_email</text>
+  <text x="170" y="93" class="s">(staff-only personal data)</text>
+  <rect x="162" y="104" width="134" height="34" rx="5" class="tb"/>
+  <text x="170" y="118" class="t">medical_records</text>
+  <text x="170" y="131" class="s">animal_id FK, record_type</text>
+  <rect x="162" y="146" width="134" height="34" rx="5" class="tb"/>
+  <text x="170" y="160" class="t">status_changes</text>
+  <text x="170" y="173" class="s">animal_id FK, from, to</text>
+  <rect x="16" y="106" width="134" height="34" rx="5" class="tb"/>
+  <text x="24" y="120" class="t">animal_profiles</text>
+  <text x="24" y="133" class="s">animal_id PK + FK</text>
+  <rect x="16" y="148" width="134" height="34" rx="5" class="tb"/>
+  <text x="24" y="162" class="t">animal_photos (002)</text>
+  <text x="24" y="175" class="s">animal_id FK, VARBINARY(MAX)</text>
+  <rect x="16" y="190" width="134" height="34" rx="5" class="tb"/>
+  <text x="24" y="204" class="t">offline_adoptions</text>
+  <text x="24" y="217" class="s">animal_count, adopted_on</text>
+  <text x="229" y="200" class="s" text-anchor="middle">+ health_probe (003)</text>
+  <text x="229" y="212" class="s" text-anchor="middle">+ schema_migrations</text>
+  <path d="M150,64 L161,64" class="ln"/><path d="M150,74 L156,74 L156,121 L161,121" class="ln"/><path d="M156,121 L156,163 L161,163" class="ln"/>
+  <path d="M83,98 L83,105" class="ln"/>
+
+  <rect x="318" y="6" width="282" height="226" rx="10" class="zone"/>
+  <text x="328" y="22" class="b">donations-db (001, 002, 003)</text>
+  <rect x="328" y="34" width="262" height="110" rx="5" class="tb"/>
+  <text x="336" y="48" class="t">donations  (append-only trigger from 001)</text>
+  <text x="336" y="61" class="s">id BIGINT PK, amount_fils BIGINT, currency, purpose</text>
+  <text x="336" y="72" class="s">donor_name, received_at, created_at</text>
+  <text x="336" y="83" class="s">earmarked_animal_id BIGINT, no FK</text>
+  <text x="336" y="97" class="n">003: kind gift | reversal (NOT NULL, default gift)</text>
+  <text x="336" y="108" class="n">003: reverses_donation_id, reversal_reason</text>
+  <text x="336" y="119" class="n">003: FK (reverses_donation_id, reverses_kind)</text>
+  <text x="336" y="130" class="n">     to (id, kind); unique index: reversed once</text>
+  <rect x="328" y="154" width="262" height="44" rx="5" class="tb"/>
+  <text x="336" y="168" class="t">stripe_payments</text>
+  <text x="336" y="181" class="s">donation_id FK UNIQUE, session_id UNIQUE (replays harmless)</text>
+  <text x="336" y="192" class="s">charged_amount_minor, charged_currency (USD)</text>
+  <text x="459" y="218" class="s" text-anchor="middle">+ health_probe (002) + schema_migrations</text>
+
+  <rect x="612" y="6" width="142" height="226" rx="10" class="zone"/>
+  <text x="622" y="22" class="b">enquiries-db (001, 002)</text>
+  <rect x="622" y="34" width="122" height="88" rx="5" class="tb"/>
+  <text x="630" y="48" class="t">enquiries</text>
+  <text x="630" y="61" class="s">id BIGINT PK</text>
+  <text x="630" y="72" class="s">topic: volunteer |</text>
+  <text x="630" y="83" class="s">question | shop_order |</text>
+  <text x="630" y="94" class="s">other</text>
+  <text x="630" y="105" class="s">name, email, subject,</text>
+  <text x="630" y="116" class="s">message, handled BIT</text>
+  <text x="683" y="218" class="s" text-anchor="middle">+ health_probe,</text>
+  <text x="683" y="228" class="s" text-anchor="middle">schema_migrations</text>
+
+  <path d="M330,80 L312,80 L312,28 L110,28 L110,33" class="dash" marker-end="url(#o)"/>
+  <text x="380" y="245" class="n" text-anchor="middle">dashed: earmarked_animal_id is a plain id across the seam, no foreign key, checked over HTTP</text>
+</svg>

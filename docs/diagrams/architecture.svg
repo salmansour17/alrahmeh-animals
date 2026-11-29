@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="t d">
+  <title id="t">Figure 1. Architecture before and after the split</title>
+  <desc id="d">Left: Assignment 1, one Flask process serving the React app and three domains from one SQLite file. Right: Assignment 2, a static website on Azure Storage calling three Container Apps from the browser, each with its own Azure SQL database; donations calls animals over HTTP for the earmark check and the batched names; Stripe calls the donations webhook.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #2b2118; }
+    .h { font-size: 12px; font-weight: 700; }
+    .b { font-size: 10.5px; font-weight: 600; }
+    .s { font-size: 9px; fill: #5c4a3a; }
+    .box { fill: #fff; stroke: #8a6d55; stroke-width: 1.2; }
+    .zone { fill: #f6efe8; stroke: #c9b29c; stroke-width: 1; }
+    .svc { fill: #fff8f0; stroke: #c0571c; stroke-width: 1.4; }
+    .db { fill: #eef4f8; stroke: #3f6e8c; stroke-width: 1.2; }
+    .ext { fill: #f1f0fb; stroke: #6b5fb5; stroke-width: 1.2; }
+    .ln { stroke: #5c4a3a; stroke-width: 1.2; fill: none; }
+    .seam { stroke: #c0571c; stroke-width: 1.6; fill: none; }
+    .dash { stroke: #c0571c; stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; }
+    .halo { paint-order: stroke; stroke: #f6efe8; stroke-width: 5px; stroke-linejoin: round; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5c4a3a"/></marker>
+    <marker id="o" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0571c"/></marker>
+  </defs>
+
+  <!-- Before -->
+  <text x="10" y="18" class="h">Before (Assignment 1)</text>
+  <rect x="10" y="28" width="210" height="292" rx="10" class="zone"/>
+  <rect x="24" y="40" width="182" height="36" rx="6" class="box"/>
+  <text x="115" y="56" class="b" text-anchor="middle">Browser: React app</text>
+  <text x="115" y="69" class="s" text-anchor="middle">built bundle served by Flask</text>
+  <rect x="24" y="92" width="182" height="150" rx="8" class="svc"/>
+  <text x="115" y="108" class="b" text-anchor="middle">One Flask process (python app.py)</text>
+  <rect x="34" y="118" width="162" height="24" rx="5" class="box"/><text x="115" y="134" class="s" text-anchor="middle">domains/animals</text>
+  <rect x="34" y="148" width="162" height="24" rx="5" class="box"/><text x="115" y="164" class="s" text-anchor="middle">domains/donations</text>
+  <rect x="34" y="178" width="162" height="24" rx="5" class="box"/><text x="115" y="194" class="s" text-anchor="middle">domains/enquiries</text>
+  <text x="115" y="222" class="s" text-anchor="middle">earmark check: in-process adapter</text>
+  <text x="115" y="234" class="s" text-anchor="middle">(AnimalDirectory, ADR-2)</text>
+  <path d="M115,76 L115,91" class="ln" marker-end="url(#a)"/>
+  <path d="M60,270 a55,6 0 0,0 110,0 v30 a55,6 0 0,1 -110,0 z" class="db"/>
+  <ellipse cx="115" cy="270" rx="55" ry="6" class="db"/>
+  <text x="115" y="292" class="s" text-anchor="middle">one SQLite file</text>
+  <path d="M115,242 L115,263" class="ln" marker-end="url(#a)"/>
+
+  <!-- After -->
+  <text x="240" y="18" class="h">After (Assignment 2): the deployed system</text>
+  <rect x="240" y="28" width="512" height="292" rx="10" class="zone"/>
+  <rect x="254" y="40" width="176" height="44" rx="6" class="box"/>
+  <text x="342" y="57" class="b" text-anchor="middle">Static website ($web)</text>
+  <text x="342" y="70" class="s" text-anchor="middle">React build + config.js from Terraform</text>
+  <text x="342" y="80" class="s" text-anchor="middle">snsourieu2024ui</text>
+  <rect x="580" y="40" width="160" height="44" rx="6" class="ext"/>
+  <text x="660" y="58" class="b" text-anchor="middle">Stripe (test mode)</text>
+  <text x="660" y="72" class="s" text-anchor="middle">signed webhook to donations</text>
+
+  <text x="496" y="104" class="s halo" text-anchor="middle">browser calls each service over HTTPS (CORS: website origin only)</text>
+  <path d="M300,84 L300,128" class="ln" marker-end="url(#a)"/>
+  <path d="M342,84 L496,128" class="ln" marker-end="url(#a)"/>
+  <path d="M390,84 L680,128" class="ln" marker-end="url(#a)"/>
+  <path d="M640,84 L520,128" class="ln" marker-end="url(#a)"/>
+
+  <rect x="254" y="130" width="150" height="64" rx="8" class="svc"/>
+  <text x="329" y="148" class="b" text-anchor="middle">animals</text>
+  <text x="329" y="161" class="s" text-anchor="middle">animals, requests, photos</text>
+  <text x="329" y="173" class="s" text-anchor="middle">calls nobody</text>
+  <text x="329" y="185" class="s" text-anchor="middle">Container App, 0 to 1</text>
+
+  <rect x="430" y="130" width="150" height="64" rx="8" class="svc"/>
+  <text x="505" y="148" class="b" text-anchor="middle">donations</text>
+  <text x="505" y="161" class="s" text-anchor="middle">ledger, Stripe, impact</text>
+  <text x="505" y="173" class="s" text-anchor="middle">calls animals (only caller)</text>
+  <text x="505" y="185" class="s" text-anchor="middle">Container App, 0 to 1</text>
+
+  <rect x="606" y="130" width="134" height="64" rx="8" class="svc"/>
+  <text x="673" y="148" class="b" text-anchor="middle">enquiries</text>
+  <text x="673" y="161" class="s" text-anchor="middle">contact, volunteer,</text>
+  <text x="673" y="173" class="s" text-anchor="middle">shop orders</text>
+  <text x="673" y="185" class="s" text-anchor="middle">Container App, 0 to 1</text>
+
+  <path d="M430,152 L405,152" class="seam" marker-end="url(#o)"/>
+  <path d="M430,174 L405,174" class="dash" marker-end="url(#o)"/>
+  <text x="417" y="216" class="s halo" text-anchor="middle" style="fill:#c0571c;font-weight:700">across the seam (HTTP, ANIMALS_URL, 2 s deadline):</text>
+  <text x="417" y="228" class="s halo" text-anchor="middle" style="fill:#c0571c">solid: GET /api/animals/{id}, the earmark check, always fresh</text>
+  <text x="417" y="240" class="s halo" text-anchor="middle" style="fill:#c0571c">dashed: GET /api/animals/names?ids=..., one call per page, cached 5 min</text>
+
+  <g>
+    <path d="M279,262 a50,6 0 0,0 100,0 v30 a50,6 0 0,1 -100,0 z" class="db"/><ellipse cx="329" cy="262" rx="50" ry="6" class="db"/>
+    <text x="329" y="282" class="s" text-anchor="middle">animals-db</text><text x="329" y="293" class="s" text-anchor="middle">login animals_app</text>
+    <path d="M455,262 a50,6 0 0,0 100,0 v30 a50,6 0 0,1 -100,0 z" class="db"/><ellipse cx="505" cy="262" rx="50" ry="6" class="db"/>
+    <text x="505" y="282" class="s" text-anchor="middle">donations-db</text><text x="505" y="293" class="s" text-anchor="middle">login donations_app</text>
+    <path d="M623,262 a50,6 0 0,0 100,0 v30 a50,6 0 0,1 -100,0 z" class="db"/><ellipse cx="673" cy="262" rx="50" ry="6" class="db"/>
+    <text x="673" y="282" class="s" text-anchor="middle">enquiries-db</text><text x="673" y="293" class="s" text-anchor="middle">login enquiries_app</text>
+  </g>
+  <path d="M329,194 L329,255" class="ln" marker-end="url(#a)"/>
+  <path d="M505,194 L505,255" class="ln" marker-end="url(#a)"/>
+  <path d="M673,194 L673,255" class="ln" marker-end="url(#a)"/>
+  <text x="496" y="314" class="s" text-anchor="middle">Azure SQL serverless, one logical server snsour-ieu2024-sql; each login reaches its own database only</text>
+</svg>
