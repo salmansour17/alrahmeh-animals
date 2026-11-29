@@ -59,11 +59,12 @@ is merged.
 
 ## Files
 
+The scan was run three times; the results and what each run showed are in
+the "Azure" section of `docs/security/dast.md`.
+
 | File | What it is |
 |---|---|
-| `dast-azure-output.txt` | the scanner's full output, saved by the command above |
-| `dast-azure-terminal.png` | the screenshot above |
-
-Then fill in the "Azure" block of `docs/security/dast.md` from these: date and
-time, commit, command, exit code, every finding and what was done about it,
-and anything that answered differently from the local run.
+| `dast-azure-output-run1-cold-start.txt`, `dast-azure-terminal-run1-cold-start.png` | run 1: enquiries scaled to zero mid-scan (fixed in the scanner, #69) |
+| `dast-azure-output-run2.txt`, `dast-azure-terminal-run2.png` | run 2: three transient findings |
+| `retest-after-run2.txt` | run 2's findings re-tested by hand: none reproduces |
+| `dast-azure-output-run3.txt`, `dast-azure-terminal-run3.png` | run 3, animals and donations: 0 findings |

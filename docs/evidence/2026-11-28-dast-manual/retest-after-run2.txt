@@ -1,0 +1,24 @@
+Re-test of run 2's three findings, by hand, on 2026-11-29 shortly after run 2
+(about 00:40 Madrid time). Requests sent with curl to the live services;
+only GETs and bodies the service rejects, nothing stored.
+
+Deployed version during runs 2 and 3 (GET /health on every service):
+{"db":"ok","status":"ok","version":"0077ebb2ca300eb14cf8f9e903ab345eac4ffd9a"}
+(0077ebb = merge of pull request #69; its CD run succeeded)
+
+donations, finding "GET /api/donations/impact with status=%00 answered 500":
+  GET /health                               200  0.72 s
+  GET /api/donations/impact                 200  0.68 s
+  GET /api/donations/impact?status=%00      200  0.67 s   <- the scan got 500
+  GET /api/donations/impact?status=x        200  0.69 s
+
+animals, findings "POST /api/animals/1/requests: TimeoutError" (odd input and rate limit):
+  GET  /api/animals?status=%00              400  51.6 s   (cold start: animals had scaled to zero after the scan)
+  POST /api/animals/1/requests  {}                         400  0.18 s
+  POST /api/animals/1/requests  JSON nested 5000 deep      400  0.18 s
+  POST /api/animals/1/requests  JSON objects nested 2000   400  0.17 s
+  POST /api/animals/1/requests  text/plain body            415  0.18 s
+
+None of the three reproduces. The same impact request answers 200 locally too.
+The services' logs from the scan were gone: Container Apps keeps console logs
+only while a replica runs, and there is no log store (ADR-8).

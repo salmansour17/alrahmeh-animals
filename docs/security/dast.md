@@ -129,16 +129,58 @@ compose and `security/dast.compose.yml`, scanned from the same machine.
 
 ### Azure
 
-> **To be completed from the real run** (`docs/evidence/2026-11-28-dast-manual/`).
->
-> | Item | Value |
-> |---|---|
-> | Date and time (UTC) | ⚠️ TODO (me) |
-> | Deployed commit (`version` from `/health`) | ⚠️ TODO (me) |
-> | Command | ⚠️ TODO (me) |
-> | Exit code and summary line | ⚠️ TODO (me) |
-> | Findings, one per line, with what was done about each | ⚠️ TODO (me) |
-> | Anything that differs from the local run (for example how the ingress answers `TRACE`) | ⚠️ TODO (me) |
+Three runs by hand from my own machine, read only, no staff password, with
+`--wait-ready 180`. The command and steps are in
+`docs/evidence/2026-11-28-dast-manual/README.md`; each run's output and a
+screenshot are saved there. Times are when each run finished.
+
+| Run | Finished (UTC) | Deployed (`/health` version) | Targets | Requests | Findings | Exit |
+|---|---|---|---|---|---|---|
+| 1 | 2026-11-28 23:12 | `0d35d3b` | all three and the website | 397 | 2 | 1 |
+| 2 | 2026-11-28 23:37 | `0077ebb` | all three and the website | 398 | 3 | 1 |
+| 3 | 2026-11-28 23:58 | `0077ebb` | animals and donations | 332 | **0** | 0 |
+
+The services' code was the same in all three runs (`0077ebb` only changed
+the scanner). Between them, every check ran clean on every target at least
+once on Azure: run 2 covered enquiries and the website, run 3 animals and
+donations. Nothing answered differently from the local runs: the ingress
+answered every unexpected method, `TRACE` included, with 404 or 405, sent
+the services' own security headers through unchanged, and added no version
+to `Server`.
+
+**Run 1, 2 findings: the scanner, not the site.**
+
+```
+enquiries dast-unreachable dast-cors: GET /health: TimeoutError: The read operation timed out
+enquiries dast-unreachable dast-security-headers: GET /health: TimeoutError: The read operation timed out
+```
+
+The scanner waited for the services only at the start, then spent about ten
+minutes on animals and donations. Enquiries had no traffic in that time and
+scaled to zero (the Container Apps default, five idle minutes), so its first
+two checks met a cold start and gave up after 15 seconds; its later checks
+ran and passed. Fixed in the scanner: it now waits for each service just
+before that service's own checks (pull request #69, with tests). Local runs
+could never show this: containers in compose do not scale to zero.
+
+**Run 2, 3 findings: transient, not reproduced.**
+
+```
+animals dast-unreachable dast-odd-input: POST /api/animals/1/requests: TimeoutError: The read operation timed out
+animals dast-unreachable dast-rate-limit: POST /api/animals/1/requests: TimeoutError: The read operation timed out
+donations dast-odd-input GET /api/donations/impact with status=%00 answered 500
+```
+
+Enquiries came through this time, so run 1's fix worked. Re-tested by hand
+within minutes (`retest-after-run2.txt`): the same impact request answered
+200 in 0.7 s, and every kind of odd body to the animals form answered 400 or
+415 in under 0.2 s. Run 3, twenty minutes later, found nothing on either
+service. The most likely cause is a brief stall of the database or the
+platform during run 2: two requests in a row to the same service timing out,
+and a 500 from a request that only reads the database, fit that, and nothing
+in the input does. It could not be confirmed, because Container Apps keeps a
+container's log only while it runs and there is no log store (ADR-8); by the
+time of the re-test, those replicas had scaled to zero.
 
 ## Findings and fixes
 
@@ -165,6 +207,13 @@ must not contain a null character`), with a test in each service. Re-run at
 18:33 UTC: 0 findings.
 
 ## Limitations
+
+- **A database error after connecting is a 500, not a 503.** The services
+  retry while connecting to a database that is waking (error 40613 and the
+  like), but a query that fails on a connection already open is not retried
+  and reaches the visitor as a 500. Run 2 on Azure most likely met one. A
+  retry around the query, or a 503 asking to try again, would be the fix; not
+  built before submission.
 
 - **Behind the staff password**, only one read-only request per service is
   made. The staff write endpoints are not fuzzed with valid credentials, so a
