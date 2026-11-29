@@ -90,10 +90,13 @@ set in that shell. `docker compose down` stops everything and keeps the data;
 `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are set too.
 
 To see partial failure, stop one service: `docker compose stop animals`. The
-website then shows "Could not reach the server" on the animal pages and a dash
-for the adoption counter, while the donation figures, the donate page and the
-contact form keep working. `docker compose start animals` brings it back.
-Screenshots are in `docs/evidence/`.
+website treats a service that does not answer as one that may be waking up: a
+banner says "The site is waking up, this can take up to a minute…" while it
+keeps trying, and after 90 seconds it says "Could not reach the server. Please
+try again." with a **Try again** button. Meanwhile the adoption counter shows a
+dash, and the donation figures, the donate page and the contact form keep
+working. `docker compose start animals` brings it back (about 10 seconds).
+Screenshots are in `docs/evidence/` (taken before the banner existed).
 
 ## Running a single service without Docker
 
@@ -439,6 +442,19 @@ the database at the end, so no test touches a real database. Point the tests
 at a SQL Server with `MSSQL_SA_PASSWORD` (for one on `localhost:1433`) or
 `TEST_SQLSERVER_URL` (any host and port):
 
+First start the development SQL Server from "Running a single service
+without Docker" (the `docker run` on port 1434), and install the services'
+requirements, which include pytest, in a virtual environment. From the
+repository root:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r services/animals/requirements.txt -r services/donations/requirements.txt -r services/enquiries/requirements.txt
+```
+
+Then:
+
 ```powershell
 $env:TEST_SQLSERVER_URL = "mssql://sa:$([uri]::EscapeDataString($env:MSSQL_SA_PASSWORD))@localhost:1434/master"
 cd services/animals;   pytest --cov --cov-report=term-missing
@@ -461,19 +477,61 @@ The website's tests (Vitest) cover the code that waits for a sleeping service
 cd ui; npm ci; npm test
 ```
 
-Measured 2026-11-28 at commit `b310dd5`, services against SQL Server 2022 in a
-local container, with the commands above:
+Measured 2026-11-29 at 15:59 UTC at commit `5c235bb`, the services against
+SQL Server 2022 in a local container, with the commands above. The working
+tree was not clean, but only in documentation (`AI_USAGE.md`, `CLAUDE.md` and
+report drafts); no code differed from the commit.
 
-| Suite | Tests | Coverage |
-|---|---|---|
-| animals | 337 passed | 100% of the domain package (626 statements) |
-| donations | 412 passed | 100% of the domain package (602 statements) |
-| enquiries | 156 passed | 100% of the domain package (140 statements) |
-| website | 33 passed | not measured |
+| Suite | Passed | Coverage | Command |
+|---|---|---|---|
+| animals | 339 of 339 | 100% of the domain package (628 statements) | `pytest --cov --cov-report=term-missing` in `services/animals` |
+| donations | 413 of 413 | 100% of the domain package (604 statements) | the same, in `services/donations` |
+| enquiries | 157 of 157 | 100% of the domain package (142 statements) | the same, in `services/enquiries` |
+| scanners (`security/`) | 312 of 312: DAST 81, SAST 158, SCA 73 | 99% (`dast.py` 99%, `sast.py` and `sca.py` 100%) | `pip install -r requirements-test.txt`, then `python -m pytest --cov` in `security` |
+| website | 33 of 33 | not measured | `npm ci`, then `npm test` in `ui` |
+
+The scans the same afternoon: `security/sast.py` found 0 issues in the
+services and the website; `security/sca.py`, which asks the OSV vulnerability
+database online (queried 2026-11-29 at 16:03 UTC), found 6 known
+vulnerabilities in each service's dependencies, none at HIGH or above (flask
+and pytest, LOW and MEDIUM), and none in the website's.
 
 CI fails a service below 70%. The figure counts each service's domain package
 only, not its shared modules such as `db.py` or `migrate.py`, which are tested
 but not measured (ADR-9).
+
+### Clean-clone check (2026-11-29)
+
+Verified from a fresh clone of `main` at commit `5e99647` on 2026-11-29, in a
+new empty folder, following this README and nothing else (Git Bash on
+Windows, Docker Desktop):
+
+1. `git clone https://github.com/salmansour17/alrahmeh-animals.git`: no
+   `.env` file in it, as designed.
+2. The five passwords set in the shell (made-up local values, letters and
+   digits), then `docker compose up --build` (run with `--detach --wait` to
+   test it while it ran). Ready in 47 s, with image layers already cached on
+   this machine; a first build takes longer. `db-init` and `ui-build` exited
+   with 0; the three services and nginx were healthy.
+3. Each `GET /health` on ports 8001, 8002 and 8003 answered 200
+   `{"db":"ok","status":"ok","version":"dev"}`, and the website on 8080
+   answered 200. The logs showed every migration applied once (animals 001 to
+   003, donations 001 to 003, enquiries 001 and 002) and 6 sample animals.
+4. `docker compose stop animals`: the banner, then "Could not reach the
+   server", the adoption counter a dash and the donation figures still shown,
+   as described above; `docker compose start animals` and it answered again
+   within about 10 s.
+5. The tests as in "Tests", against the development SQL Server on port 1434:
+   animals 339, donations 413, enquiries 157 passed, each 100%; the website
+   33 passed. The same numbers as the table above.
+6. `docker compose down -v`, and the clone removed.
+
+Two README gaps found this way and fixed here: the Tests section did not say
+to install the requirements or where its SQL Server on port 1434 comes from,
+and the partial-failure paragraph described the site before the cold-start
+banner. One difference specific to this machine: an old container already
+used the name `alrahmeh-sql`, so the development SQL Server was started with
+the same command under another name.
 
 ### Clean-clone check of the Assignment 1 monolith (2026-10-04)
 
@@ -552,7 +610,8 @@ is banned in this codebase.
 
 - [`ADR.md`](ADR.md) — architecture decision record
 - [`AI_USAGE.md`](AI_USAGE.md) — log of AI assistance
-- [`docs/report.pdf`](docs/report.pdf) — the report: SDLC discussion, architecture and schema diagrams
+- [`docs/report-assignment-2.pdf`](docs/report-assignment-2.pdf) — the Assignment 2 report: the split, migrations on Azure, the pipeline, operating it
+- [`docs/report.pdf`](docs/report.pdf) — the Assignment 1 report: SDLC discussion, architecture and schema diagrams of the monolith
 
 ## Contact
 
