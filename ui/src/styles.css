@@ -35,6 +35,8 @@
   --muted: #7d6a60;
   --sage: #dde9d9;
   --green: #4a8a2a;
+  --green-deep: #3a6e21; /* green text: AA (4.5:1) on sage and white */
+  --orange-strong: #bf4b0c; /* behind white chip text: AA (4.97:1) */
   --mustard: #f2a51a;
   --blue: #1f5fa8;
   --round: 26px;
@@ -59,7 +61,7 @@ img { max-width: 100%; display: block; }
 .small { font-size: 0.9rem; }
 .center { text-align: center; }
 .error { color: #b42318; font-weight: 600; }
-.success { color: var(--green); font-weight: 700; margin: 0; }
+.success { color: var(--green-deep); font-weight: 700; margin: 0; }
 
 body {
   /* faint paw prints across the whole page, as in design 3 */
@@ -134,14 +136,16 @@ main > section { margin-top: 2.75rem; }
   font-size: 0.95rem; font-weight: 800; cursor: pointer; transition: background 0.2s, color 0.2s, transform 0.2s;
 }
 .chip:hover { transform: translateY(-1px); background: var(--taupe-deep); }
-.chip.active { background: var(--orange); color: #fff; box-shadow: 0 8px 18px var(--orange-glow); }
+.chip.active { background: var(--orange-strong); color: #fff; box-shadow: 0 8px 18px var(--orange-glow); }
 
 .badge { align-self: flex-start; display: inline-block; padding: 0.2rem 0.75rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.02em; }
-.badge-available { background: var(--sage); color: var(--green); }
+.badge-available { background: var(--sage); color: var(--green-deep); }
 .badge-fostering { background: #fff0cc; color: #8a5b00; }
 .badge-pending { background: #fde1d1; color: var(--orange-deep); }
 .badge-adopted { background: #e3ecf8; color: var(--blue); }
-.badge-topic { background: var(--sage); color: var(--green); text-transform: capitalize; }
+.badge-topic { background: var(--sage); color: var(--green-deep); text-transform: capitalize; }
+.badge-shop { background: #fde1d1; color: var(--orange-deep); }
+.staff-item.is-order { border-left: 4px solid var(--orange); }
 
 /* --- the gradient hero (design 3) ----------------------------------------- */
 
@@ -277,7 +281,7 @@ li:nth-child(3n) > .fcard .fcard-top { background: #e9e2f4; }
 .panel p { margin: 0 0 0.9rem; }
 .panel-warm { background: var(--cream); border: 1px solid #f2e3d0; }
 .checklist { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.45rem; }
-.checklist li::before { content: "✓"; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--sage); color: var(--green); font-weight: 800; font-size: 0.8rem; }
+.checklist li::before { content: "✓"; display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--sage); color: var(--green-deep); font-weight: 800; font-size: 0.8rem; }
 
 .form, .donate { display: grid; gap: 1rem; }
 .donate { background: var(--paper); border-radius: var(--round); padding: 1.6rem; box-shadow: var(--shadow); }
@@ -371,6 +375,7 @@ code { background: var(--blush); padding: 0.1rem 0.45rem; border-radius: 8px; }
    holds right to left. */
 .badge-reversal { background: #fde1d1; color: var(--orange-deep); }
 .badge-reversed { background: var(--taupe); color: var(--ink); }
+.reverse-what { margin: 0 0 0.5rem; font-weight: 600; }
 .staff-line.is-reversed { opacity: 0.8; }
 .staff-line .quote { display: block; margin-block-start: 0.35rem; }
 .button.button-small { padding-block: 0.25rem; padding-inline: 0.8rem; font-size: 0.85rem; }

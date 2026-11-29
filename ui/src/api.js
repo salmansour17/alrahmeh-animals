@@ -82,7 +82,8 @@ export function staffApi(password) {
     checkSignIn: () => get("/api/requests?status=open"),
     requests: (status) => get(status ? `/api/requests?status=${id(status)}` : "/api/requests"),
     decide: (requestId, outcome) => send(`/api/requests/${id(requestId)}/decision`, { outcome }),
-    enquiries: (handled) => get(`/api/enquiries?handled=${handled ? "true" : "false"}`),
+    enquiries: (handled, limit) =>
+      get(`/api/enquiries?handled=${handled ? "true" : "false"}&limit=${Number.parseInt(limit, 10) || 50}`),
     markHandled: (enquiryId) => send(`/api/enquiries/${id(enquiryId)}/handled`),
     donations: () => get("/api/donations?limit=20"),
     recordDonation: (donation) => send("/api/donations", donation, CHECK_THE_LIST),

@@ -5,6 +5,16 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, assetUrl, staffApi, useApi, useSubmit } from "../api.js";
+import {
+  emptyText,
+  filterByTopic,
+  MESSAGES_PAGE_SIZE,
+  orderedProduct,
+  SHOP_ORDER,
+  TOPIC_FILTERS,
+  topicLabel,
+} from "../staff/messages.js";
+import { PRODUCTS } from "./shop.jsx";
 
 const TABS = [
   { key: "requests", label: "Adoption & foster requests" },
@@ -169,8 +179,9 @@ function RequestsTab({ client }) {
 
 function MessagesTab({ client }) {
   const [handled, setHandled] = useState(false);
+  const [topic, setTopic] = useState("all");
   const [version, setVersion] = useState(0);
-  const messages = useApi(() => client.enquiries(handled), [handled, version]);
+  const messages = useApi(() => client.enquiries(handled, MESSAGES_PAGE_SIZE), [handled, version]);
 
   async function markHandled(id) {
     await client.markHandled(id);
@@ -184,17 +195,32 @@ function MessagesTab({ client }) {
         onChange={(v) => setHandled(v === "handled")}
         options={["waiting", "handled"]}
       />
-      <Listing state={messages} empty="No messages here." items={(data) => data.enquiries}>
+      <Filter value={topic} onChange={setTopic} options={TOPIC_FILTERS} label="Topic" />
+      <p className="muted small">
+        Showing the {MESSAGES_PAGE_SIZE} newest {handled ? "handled" : "waiting"} messages; the topic filter looks at
+        those only.
+      </p>
+      <Listing
+        state={messages}
+        empty={emptyText(topic, handled)}
+        items={(data) => filterByTopic(data.enquiries, topic)}
+      >
         {(m) => (
-          <li key={m.id} className="staff-item">
+          <li key={m.id} className={`staff-item${m.topic === SHOP_ORDER ? " is-order" : ""}`}>
             <p>
-              <span className={`badge badge-topic`}>{m.topic.replace("_", " ")}</span>{" "}
-              <strong>{m.subject}</strong> <span className="muted">· {m.received_at}</span>
+              <span className={`badge ${m.topic === SHOP_ORDER ? "badge-shop" : "badge-topic"}`}>
+                {topicLabel(m.topic)}
+              </span>{" "}
+              <strong dir="auto">{m.subject}</strong> <span className="muted">· {m.received_at}</span>
             </p>
+            {m.topic === SHOP_ORDER && <OrderedProduct subject={m.subject} />}
             <p>
-              {m.name} · <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}>{m.email}</a>
+              <bdi dir="auto">{m.name}</bdi> ·{" "}
+              <a href={`mailto:${m.email}?subject=${encodeURIComponent(`Re: ${m.subject}`)}`}>{m.email}</a>
             </p>
-            <p className="quote">{m.message}</p>
+            <p className="quote" dir="auto">
+              {m.message}
+            </p>
             {!m.handled && (
               <p className="row">
                 <button type="button" className="button button-soft" onClick={() => markHandled(m.id)}>
@@ -206,6 +232,18 @@ function MessagesTab({ client }) {
         )}
       </Listing>
     </>
+  );
+}
+
+// The catalogue entry a shop order names, so staff see the listed price without
+// opening the shop. Only an exact catalogue name matches; otherwise nothing.
+function OrderedProduct({ subject }) {
+  const product = orderedProduct(subject, PRODUCTS);
+  if (!product) return <p className="muted small">Product not named in the catalogue: check the message.</p>;
+  return (
+    <p className="small">
+      Catalogue: {product.name} · <strong>{product.price}</strong> · {product.category}
+    </p>
   );
 }
 
@@ -305,7 +343,7 @@ function OfflineTab({ client }) {
           </button>
         </form>
         <h3>Latest donations</h3>
-        <Listing state={donations} empty="None yet." items={(data) => data.donations}>
+        <Listing state={donations} empty="No donations recorded yet." items={(data) => data.donations}>
           {(d) => (
             <DonationLine
               key={d.id}
@@ -347,7 +385,7 @@ function OfflineTab({ client }) {
           </button>
         </form>
         <h3>Recorded so far</h3>
-        <Listing state={adoptions} empty="None yet." items={(data) => data.offline_adoptions}>
+        <Listing state={adoptions} empty="No offline adoptions recorded yet." items={(data) => data.offline_adoptions}>
           {(a) => (
             <li key={a.id} className="staff-line">
               {a.adopted_on} · <strong>{a.animal_count}</strong> {a.animal_count === 1 ? "animal" : "animals"}
@@ -608,27 +646,44 @@ function ProfileEditor({ animal, client, onSaved }) {
 
 // --- small shared pieces -------------------------------------------------------
 
-function Filter({ value, onChange, options }) {
+// Options are plain strings, or { value, label } when the label differs.
+function Filter({ value, onChange, options, label }) {
   return (
-    <div className="chips">
-      {options.map((option) => (
-        <button
-          key={option}
-          type="button"
-          className={value === option ? "chip active" : "chip"}
-          aria-pressed={value === option}
-          onClick={() => onChange(option)}
-        >
-          {option}
-        </button>
-      ))}
+    <div className="chips" role="group" aria-label={label}>
+      {options.map((option) => {
+        const v = typeof option === "string" ? option : option.value;
+        const text = typeof option === "string" ? option : option.label;
+        return (
+          <button
+            key={v}
+            type="button"
+            className={value === v ? "chip active" : "chip"}
+            aria-pressed={value === v}
+            onClick={() => onChange(v)}
+          >
+            {text}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
+// Loading and errors are announced to screen readers; a service that is asleep
+// is handled by the waking banner (WakeBanner.jsx), which offers "Try again".
 function Listing({ state, empty, items, children }) {
-  if (state.status === "loading") return <p className="muted">Loading…</p>;
-  if (state.status === "error") return <p className="error">{state.error.message}</p>;
+  if (state.status === "loading")
+    return (
+      <p className="muted" role="status">
+        Loading…
+      </p>
+    );
+  if (state.status === "error")
+    return (
+      <p className="error" role="alert">
+        {state.error.message}
+      </p>
+    );
   const list = items(state.data);
   return list.length === 0 ? <p className="muted">{empty}</p> : <ul className="staff-list">{list.map(children)}</ul>;
 }
@@ -711,6 +766,15 @@ function DonationLine({ donation: d, namesAvailable, client, onReversed }) {
       )}
       {d.reversible && confirming && (
         <form className="form reverse-step" onSubmit={onConfirm} aria-label={`Reverse donation #${d.id}`}>
+          <p className="reverse-what">
+            Reverse <strong>#{d.id}</strong>: {d.amount_jod} JOD, {d.purpose.replace("_", " ")}
+            {d.donor_name && (
+              <>
+                , from <bdi dir="auto">{d.donor_name}</bdi>
+              </>
+            )}
+            , received {d.received_on}?
+          </p>
           <label>
             Why is this donation being reversed?
             <textarea ref={reasonField} name="reason" required maxLength={500} rows={2} dir="auto" />

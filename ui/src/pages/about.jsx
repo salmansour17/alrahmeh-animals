@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, useSubmit } from "../api.js";
+import { orderPrefill } from "../shop/order.js";
 import { BowlIcon, HeartIcon, HomeIcon, PawIcon, PawPrint, Pill, ShieldIcon } from "../art.jsx";
 import { PRODUCTS } from "./shop.jsx";
 
@@ -172,8 +173,10 @@ export function Contact() {
   const requested = params.get("topic");
   const initialTopic = TOPICS.some((t) => t.value === requested) ? requested : "question";
   // A product named in the address bar is only used to look it up in our own
-  // catalogue; the text shown always comes from the catalogue, never the URL.
-  const product = PRODUCTS.find((p) => p.slug === params.get("product"));
+  // catalogue; the text shown always comes from the catalogue, never the URL
+  // (shop/order.js, tested).
+  const order = orderPrefill(PRODUCTS, params.get("product"));
+  const product = order?.product;
   const [topic, setTopic] = useState(product ? "shop_order" : initialTopic);
   const { status, error, sending, submit } = useSubmit(api.sendEnquiry);
 
@@ -238,7 +241,7 @@ export function Contact() {
                 name="subject"
                 required
                 maxLength={150}
-                defaultValue={product ? `Order: ${product.name}` : topic === "volunteer" ? "Volunteering" : ""}
+                defaultValue={order ? order.subject : topic === "volunteer" ? "Volunteering" : ""}
               />
             </label>
             <label>
