@@ -150,7 +150,10 @@ checks and what is deliberately not tested.
 *Figure 5. CI/CD and the security pipeline. Actions are pinned to commit SHAs,
 every job asks for least privilege, and Dependabot proposes updates weekly.*
 
-**Tests.** TODO-EVIDENCE: the final table of tests and coverage per suite, from Task 2.
+**Tests**, on 2026-11-29 at commit `5c235bb` (README, Tests): animals 339, donations 413 and enquiries 157
+tests passed, each covering 100% of its domain package against the 70% gate; the scanners' own 312
+(99%); the website's 33. A fresh clone of `main` (`5e99647`) started with one `docker compose up --build`
+and gave the same numbers.
 The cross-seam test runs the real donations app against a stand-in animals
 service over real HTTP, including down, slow and nonsense answers (ADR-9).
 
@@ -188,7 +191,7 @@ retried blindly: a timeout does not prove it failed, so the service is woken
 through `/health` first and the write is sent once; an unknown outcome says
 "We could not confirm that went through". The earmark 503 is tried up to 3
 times in all, waiting what `Retry-After` says (at most 20 s). Nunito is now self-hosted, because the old path to it never resolved.
-TODO-EVIDENCE: the website test count, from Task 2.
+33 Vitest tests drive this code with a scripted network and a fake clock, so none waits in real time.
 
 **Dynamic testing (DAST).** `security/dast.py` sends real requests: headers,
 CORS, staff routes, rate limits, error pages, methods and odd input
