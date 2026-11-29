@@ -36,11 +36,19 @@ ADR-5).
 Both screenshots are cropped to the page: the browser's tabs and the taskbar
 are left out.
 
-## Not here yet
+## Stripe's side: the webhook delivery
 
-- `stripe-webhook-delivery-200.png`: Stripe's event destination page showing
-  the `checkout.session.completed` delivery answered 200. To be added from the
-  Stripe dashboard.
+- `stripe-webhook-delivery-200.png`: Stripe's "Deliveries to webhook
+  endpoints" for a `checkout.session.completed` event: **200 OK** from the
+  donations service's address on Azure, at 2026-11-29 00:41:52 UTC.
+- `stripe-event-second-payment.png`: that event (`evt_1UgwBeBVlGEfblxZSB6rOX1m`,
+  origin 00:41:52 UTC, `amount_subtotal` 7052, so USD 70.52).
+
+That event is a **second** test payment, two minutes after the one above (the
+thank-you page and the 99.997 JOD homepage are from about 00:39 UTC). Its
+screenshots show the webhook reaching the deployed service and being
+accepted; what it added to the ledger was not captured here, and the live
+ledger was not queried for it.
 
 A reversal in the ledger is a ledger entry only: it does not refund anything
 at Stripe.

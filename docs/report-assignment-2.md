@@ -152,7 +152,7 @@ every job asks for least privilege, and Dependabot proposes updates weekly.*
 
 **Tests**, on 2026-11-29 at commit `5c235bb` (README, Tests): animals 339, donations 413 and enquiries 157
 tests passed, each covering 100% of its domain package against the 70% gate; the scanners' own 312
-(99%); the website's 33. A fresh clone of `main` (`5e99647`) started with one `docker compose up --build`
+(99%); the website's 42, after the staff portal changes (`abd9aa4`). A fresh clone of `main` (`5e99647`) started with one `docker compose up --build`
 and gave the same numbers.
 The cross-seam test runs the real donations app against a stand-in animals
 service over real HTTP, including down, slow and nonsense answers (ADR-9).
@@ -209,7 +209,8 @@ its `Stripe-Signature` is verified over the raw body, and a unique session id
 makes a replayed webhook harmless. The keys are GitHub secrets, passed to the
 app only when both are set. A test payment through the live site raised the
 total from 90.000 to 99.997 JOD (`docs/evidence/2026-11-29-stripe-test-mode/`).
-TODO-EVIDENCE: Stripe's screenshot of the webhook delivery answered 200.
+Stripe's own log shows a later test payment's webhook delivered to the
+service on Azure and answered **200 OK** (`stripe-webhook-delivery-200.png`).
 A reversal is a ledger entry and refunds nothing at Stripe.
 
 ## 6. Backend components, as built
